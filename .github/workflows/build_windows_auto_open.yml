@@ -1,0 +1,151 @@
+name: Build LocalSend Windows (auto-open-folder)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: "3.41.9"
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.get_version.outputs.version }}
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Get version from pubspec.yaml
+        id: get_version
+        run: |
+          VERSION=$(sed -n 's/^version: \([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' app/pubspec.yaml)
+          echo "version=$VERSION" >> $GITHUB_OUTPUT
+
+      - name: Setup Flutter SDK
+        uses: flutter-actions/setup-flutter@v4
+        with:
+          version: ${{ env.FLUTTER_VERSION }}
+          channel: "stable"
+
+      - name: Dependencies (app)
+        working-directory: app
+        run: flutter pub get
+
+      - name: Dependencies (cargokit - rust_builder)
+        working-directory: packages/localsend_isolates/rust_builder/cargokit/build_tool
+        run: flutter pub get
+
+      - name: Regenerate i18n
+        working-directory: app
+        run: dart run slang
+
+      - name: Analyze (app)
+        working-directory: app
+        run: flutter analyze
+
+      - name: Test (app)
+        working-directory: app
+        run: flutter test
+
+  build_windows_x86_64:
+    needs: verify
+    runs-on: windows-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Fix long file paths
+        run: git config --system core.longpaths true
+
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      # TODO: Remove once subosito/flutter-action#409 is released (Git for Windows no longer ships unzip, actions/runner-images#15504)
+      - name: Install unzip
+        run: choco install unzip --no-progress -y
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: "stable"
+
+      # Required by the CMake install step (app/windows/CMakeLists.txt installs localsend_msix_helper.msix)
+      - name: Build MSIX helper
+        run: |
+          $makepri = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\makepri.exe' | Select-Object -Last 1
+          & $makepri.FullName new /pr support\build\msix\content /cf support\build\msix\priconfig.xml /mn support\build\msix\content\AppxManifest.xml /of support\build\msix\content\resources.pri /o
+          & 'C:\Program Files (x86)\Windows Kits\10\App Certification Kit\makeappx.exe' pack /o /d support\build\msix\content /nv /p app\windows\localsend_msix_helper.msix
+
+      - name: Dependencies
+        working-directory: app
+        run: flutter pub get
+
+      - name: Regenerate i18n
+        working-directory: app
+        run: dart run slang
+
+      - name: Compile for Windows
+        working-directory: app
+        run: flutter build windows
+
+      - name: Prepare Inno Setup payload
+        run: |
+          New-Item -ItemType Directory -Force -Path "${{ runner.temp }}\inno" | Out-Null
+          Copy-Item -Path "app\build\windows\x64\runner\Release\*" -Destination "${{ runner.temp }}\inno" -Recurse
+          Copy-Item -Path "app\assets\packaging\logo.ico" -Destination "${{ runner.temp }}\inno"
+          Copy-Item -Path "support\build\windows\x64\*" -Destination "${{ runner.temp }}\inno" -Recurse
+          New-Item -ItemType Directory -Force -Path "${{ runner.temp }}\inno-result" | Out-Null
+
+      # SkipMsixHelper: the helper would be unsigned and Add-AppxPackage rejects unsigned packages
+      - name: Compile installer (unsigned)
+        run: iscc /DSkipSignTool /DSkipMsixHelper "/DPayloadDir=${{ runner.temp }}\inno" "/DResultDir=${{ runner.temp }}\inno-result" support\scripts\compile_windows_exe-inno.iss
+
+      - name: Rename installer
+        run: Rename-Item -Path "${{ runner.temp }}\inno-result\localsend.exe" -NewName "LocalSend-${{ needs.verify.outputs.version }}-windows-x86-64-setup.exe"
+
+      - name: Prepare portable zip payload
+        run: |
+          $portable = "${{ runner.temp }}\portable"
+          New-Item -ItemType Directory -Force -Path $portable | Out-Null
+          Copy-Item -Path "app\build\windows\x64\runner\Release\*" -Destination $portable -Recurse
+          Copy-Item -Path "support\build\windows\x64\msvcp140.dll" -Destination $portable
+          Copy-Item -Path "support\build\windows\x64\vcruntime140.dll" -Destination $portable
+          Copy-Item -Path "support\build\windows\x64\vcruntime140_1.dll" -Destination $portable
+          Set-Content -Path "$portable\settings.json" -Value '{}' -Encoding Ascii
+          Remove-Item -Path "$portable\localsend_msix_helper.msix" -ErrorAction SilentlyContinue
+          Remove-Item -Path "$portable\install_msix_helper.ps1" -ErrorAction SilentlyContinue
+          Remove-Item -Path "$portable\localsend_app.exe.manifest" -ErrorAction SilentlyContinue
+          Compress-Archive -Path "$portable\*" -DestinationPath "${{ runner.temp }}\LocalSend-${{ needs.verify.outputs.version }}-windows-x86-64-portable.zip"
+
+      - name: Upload installer (.exe)
+        uses: actions/upload-artifact@v6
+        with:
+          name: LocalSend-Windows-Setup-EXE
+          path: ${{ runner.temp }}\inno-result\LocalSend-${{ needs.verify.outputs.version }}-windows-x86-64-setup.exe
+          if-no-files-found: error
+
+      - name: Upload portable bundle (.zip)
+        uses: actions/upload-artifact@v6
+        with:
+          name: LocalSend-Windows-Portable-ZIP
+          path: ${{ runner.temp }}\LocalSend-${{ needs.verify.outputs.version }}-windows-x86-64-portable.zip
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: "v${{ needs.verify.outputs.version }}-auto-open"
+          VERSION: "${{ needs.verify.outputs.version }}"
+          SETUP_PATH: "${{ runner.temp }}/inno-result/LocalSend-${{ needs.verify.outputs.version }}-windows-x86-64-setup.exe"
+          PORTABLE_PATH: "${{ runner.temp }}/LocalSend-${{ needs.verify.outputs.version }}-windows-x86-64-portable.zip"
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$SETUP_PATH" "$PORTABLE_PATH" --clobber
+          else
+            gh release create "$TAG" "$SETUP_PATH" "$PORTABLE_PATH" \
+              --title "LocalSend $VERSION (Auto Open Folder)" \
+              --notes "Based on official LocalSend v$VERSION. Adds 'Open folder after receiving' under Settings -> Receive (desktop only, off by default)."
+          fi
