@@ -1,4 +1,4 @@
-name: Build LocalSend Windows (auto-open-folder)
+name: Build LocalSend Desktop (auto-open-folder)
 
 on:
   push:
@@ -52,8 +52,6 @@ jobs:
   build_windows_x86_64:
     needs: verify
     runs-on: windows-latest
-    permissions:
-      contents: write
 
     steps:
       - name: Fix long file paths
@@ -133,19 +131,119 @@ jobs:
           path: ${{ runner.temp }}\LocalSend-${{ needs.verify.outputs.version }}-windows-x86-64-portable.zip
           if-no-files-found: error
 
+  build_macos:
+    needs: verify
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup Flutter SDK
+        uses: flutter-actions/setup-flutter@v4
+        with:
+          version: ${{ env.FLUTTER_VERSION }}
+          channel: "stable"
+
+      - name: Dependencies
+        working-directory: app
+        run: flutter pub get
+
+      - name: Regenerate i18n
+        working-directory: app
+        run: dart run slang
+
+      - name: Prepare macOS config
+        working-directory: app
+        run: flutter build macos --release --config-only
+
+      - name: Compile macOS app (ad-hoc signed)
+        working-directory: app
+        run: |
+          xcodebuild \
+            -workspace macos/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Release \
+            -derivedDataPath "$PWD/build/macos" \
+            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="-" \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            build
+
+      - name: Verify app signature and architecture
+        run: |
+          APP_PATH="app/build/macos/Build/Products/Release/LocalSend.app"
+          test -d "$APP_PATH"
+          lipo -info "$APP_PATH/Contents/MacOS/LocalSend" || true
+          codesign --display --entitlements :- "$APP_PATH" || true
+
+      - name: Package DMG
+        run: |
+          VERSION="${{ needs.verify.outputs.version }}"
+          STAGING="$RUNNER_TEMP/dmg-staging"
+          DMG_OUT="$RUNNER_TEMP/LocalSend-$VERSION-macos.dmg"
+          rm -rf "$STAGING" "$DMG_OUT"
+          mkdir -p "$STAGING"
+          cp -R "app/build/macos/Build/Products/Release/LocalSend.app" "$STAGING/"
+          ln -s /Applications "$STAGING/Applications"
+          hdiutil create -volname "LocalSend" -srcfolder "$STAGING" -ov -format UDZO "$DMG_OUT"
+
+      - name: Upload macOS DMG
+        uses: actions/upload-artifact@v6
+        with:
+          name: LocalSend-macOS-DMG
+          path: ${{ runner.temp }}/LocalSend-${{ needs.verify.outputs.version }}-macos.dmg
+          if-no-files-found: error
+
+  release:
+    needs: [verify, build_windows_x86_64, build_macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download Windows Setup EXE
+        uses: actions/download-artifact@v7
+        with:
+          name: LocalSend-Windows-Setup-EXE
+          path: release-assets
+
+      - name: Download Windows Portable ZIP
+        uses: actions/download-artifact@v7
+        with:
+          name: LocalSend-Windows-Portable-ZIP
+          path: release-assets
+
+      - name: Download macOS DMG
+        uses: actions/download-artifact@v7
+        with:
+          name: LocalSend-macOS-DMG
+          path: release-assets
+
       - name: Publish GitHub Release
-        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ needs.verify.outputs.version }}
           TAG: "v${{ needs.verify.outputs.version }}-auto-open"
-          VERSION: "${{ needs.verify.outputs.version }}"
-          SETUP_PATH: "${{ runner.temp }}/inno-result/LocalSend-${{ needs.verify.outputs.version }}-windows-x86-64-setup.exe"
-          PORTABLE_PATH: "${{ runner.temp }}/LocalSend-${{ needs.verify.outputs.version }}-windows-x86-64-portable.zip"
         run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$SETUP_PATH" "$PORTABLE_PATH" --clobber
+          ls -lh release-assets
+          NOTES="$(printf '%s\n' \
+            "Based on official LocalSend v$VERSION." \
+            "" \
+            "Added options under Settings -> Receive (desktop only, off by default):" \
+            "- Open folder after receiving (single file selected in Explorer/Finder; multiple files open their common directory once)" \
+            "- Copy received text automatically" \
+            "" \
+            "Fixes:" \
+            "- Windows: fall back to opening the parent folder when a received file path contains a comma (','), avoiding explorer.exe /select delimiter bugs.")"
+
+          if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --repo "$REPO" --clobber
+            gh release edit "$TAG" --repo "$REPO" --title "LocalSend $VERSION (Auto Open Folder)" --notes "$NOTES"
           else
-            gh release create "$TAG" "$SETUP_PATH" "$PORTABLE_PATH" \
+            gh release create "$TAG" release-assets/* --repo "$REPO" \
               --title "LocalSend $VERSION (Auto Open Folder)" \
-              --notes "Based on official LocalSend v$VERSION. Adds 'Open folder after receiving' under Settings -> Receive (desktop only, off by default)."
+              --notes "$NOTES"
           fi

@@ -20,19 +20,19 @@ Future<void> openFolder({
 
   if (fileName != null && checkPlatform([TargetPlatform.windows, TargetPlatform.linux, TargetPlatform.macOS])) {
     // open folder and select file
+    final nativeFolderPath = defaultTargetPlatform == TargetPlatform.windows ? folderPath.replaceAll('/', '\\') : folderPath;
 
-    if (defaultTargetPlatform == TargetPlatform.windows) {
-      folderPath = folderPath.replaceAll('/', '\\');
-    }
-
-    final result = await _showInFileManager(folderPath: folderPath, fileName: fileName);
-    _logger.info('Open folder result: $result, path: $folderPath, file: $fileName');
+    final result = await _showInFileManager(folderPath: nativeFolderPath, fileName: fileName);
+    _logger.info('Open folder result: $result, path: $nativeFolderPath, file: $fileName');
     if (result) {
       return;
     }
     // fall through: open the folder without selecting the file
   }
 
+  if (defaultTargetPlatform == TargetPlatform.windows) {
+    folderPath = folderPath.replaceAll('\\', '/');
+  }
   if (!folderPath.endsWith('/')) {
     folderPath = '$folderPath/';
   }
@@ -56,6 +56,10 @@ Future<bool> _showInFileManager({required String folderPath, required String fil
         final result = await Process.run('open', ['-R', filePath]);
         return result.exitCode == 0;
       case TargetPlatform.windows:
+        // explorer.exe treats commas in /select arguments as delimiters, so fall back to opening the folder.
+        if (filePath.contains(',')) {
+          return false;
+        }
         // explorer.exe exit codes are meaningless (it usually returns 1 even on success)
         await Process.run('explorer.exe', ['/select,', filePath]);
         return true;

@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
 import 'package:localsend_app/pages/home_page.dart';
@@ -182,6 +183,13 @@ class ReceiveController {
               timestamp: DateTime.now().toUtc(),
             ),
           );
+      if (settings.autoCopyMessage && checkPlatformIsDesktop() && message.isNotEmpty) {
+        try {
+          await Clipboard.setData(ClipboardData(text: message));
+        } catch (e) {
+          _logger.warning('Failed to copy received text to clipboard', e);
+        }
+      }
     }
 
     final receiveProvider = ViewProvider((ref) {

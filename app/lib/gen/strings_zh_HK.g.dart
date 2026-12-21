@@ -908,6 +908,8 @@ class Translations$settingsTab$receive$zh_HK extends Translations$settingsTab$re
   @override
   String get autoOpenFolder => '接收完成後自動開啟資料夾';
   @override
+  String get autoCopyMessage => '收到文字後自動複製到剪貼簿';
+  @override
   String get destination => '儲存位置';
   @override
   String get downloads => '（下載資料夾）';

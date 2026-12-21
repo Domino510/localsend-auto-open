@@ -123,6 +123,7 @@
       "requirePin": "@:webSharePage.requirePin",
       "autoFinish": "自动完成传输任务",
       "autoOpenFolder": "接收完成后自动打开文件夹",
+      "autoCopyMessage": "收到文本后自动复制到剪贴板",
       "destination": "保存目录",
       "downloads": "(下载)",
       "saveToGallery": "保存到相册",

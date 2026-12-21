@@ -1137,6 +1137,9 @@ class Translations$settingsTab$receive$en {
   /// en: 'Open folder after receiving'
   String get autoOpenFolder => 'Open folder after receiving';
 
+  /// en: 'Copy received text automatically'
+  String get autoCopyMessage => 'Copy received text automatically';
+
   /// en: 'Save to folder'
   String get destination => 'Save to folder';
 

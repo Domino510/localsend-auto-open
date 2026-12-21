@@ -110,6 +110,11 @@ class SettingsStateMapper extends ClassMapperBase<SettingsState> {
     'autoOpenFolder',
     _$autoOpenFolder,
   );
+  static bool _$autoCopyMessage(SettingsState v) => v.autoCopyMessage;
+  static const Field<SettingsState, bool> _f$autoCopyMessage = Field(
+    'autoCopyMessage',
+    _$autoCopyMessage,
+  );
   static bool _$minimizeToTray(SettingsState v) => v.minimizeToTray;
   static const Field<SettingsState, bool> _f$minimizeToTray = Field(
     'minimizeToTray',
@@ -200,6 +205,7 @@ class SettingsStateMapper extends ClassMapperBase<SettingsState> {
     #receivePin: _f$receivePin,
     #autoFinish: _f$autoFinish,
     #autoOpenFolder: _f$autoOpenFolder,
+    #autoCopyMessage: _f$autoCopyMessage,
     #minimizeToTray: _f$minimizeToTray,
     #https: _f$https,
     #sendMode: _f$sendMode,
@@ -236,6 +242,7 @@ class SettingsStateMapper extends ClassMapperBase<SettingsState> {
       receivePin: data.dec(_f$receivePin),
       autoFinish: data.dec(_f$autoFinish),
       autoOpenFolder: data.dec(_f$autoOpenFolder),
+      autoCopyMessage: data.dec(_f$autoCopyMessage),
       minimizeToTray: data.dec(_f$minimizeToTray),
       https: data.dec(_f$https),
       sendMode: data.dec(_f$sendMode),
@@ -338,6 +345,7 @@ abstract class SettingsStateCopyWith<$R, $In extends SettingsState, $Out>
     String? receivePin,
     bool? autoFinish,
     bool? autoOpenFolder,
+    bool? autoCopyMessage,
     bool? minimizeToTray,
     bool? https,
     SendMode? sendMode,
@@ -402,6 +410,7 @@ class _SettingsStateCopyWithImpl<$R, $Out>
     Object? receivePin = $none,
     bool? autoFinish,
     bool? autoOpenFolder,
+    bool? autoCopyMessage,
     bool? minimizeToTray,
     bool? https,
     SendMode? sendMode,
@@ -437,6 +446,7 @@ class _SettingsStateCopyWithImpl<$R, $Out>
       if (receivePin != $none) #receivePin: receivePin,
       if (autoFinish != null) #autoFinish: autoFinish,
       if (autoOpenFolder != null) #autoOpenFolder: autoOpenFolder,
+      if (autoCopyMessage != null) #autoCopyMessage: autoCopyMessage,
       if (minimizeToTray != null) #minimizeToTray: minimizeToTray,
       if (https != null) #https: https,
       if (sendMode != null) #sendMode: sendMode,
@@ -479,6 +489,7 @@ class _SettingsStateCopyWithImpl<$R, $Out>
     receivePin: data.get(#receivePin, or: $value.receivePin),
     autoFinish: data.get(#autoFinish, or: $value.autoFinish),
     autoOpenFolder: data.get(#autoOpenFolder, or: $value.autoOpenFolder),
+    autoCopyMessage: data.get(#autoCopyMessage, or: $value.autoCopyMessage),
     minimizeToTray: data.get(#minimizeToTray, or: $value.minimizeToTray),
     https: data.get(#https, or: $value.https),
     sendMode: data.get(#sendMode, or: $value.sendMode),

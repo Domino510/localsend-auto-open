@@ -123,6 +123,7 @@
       "requirePin": "@:webSharePage.requirePin",
       "autoFinish": "自動完成傳送任務",
       "autoOpenFolder": "接收完成後自動開啟資料夾",
+      "autoCopyMessage": "收到文字後自動複製到剪貼簿",
       "destination": "儲存目錄",
       "downloads": "(下載)",
       "saveToGallery": "儲存媒體至相簿",

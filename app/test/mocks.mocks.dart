@@ -534,6 +534,24 @@ class MockPersistenceService extends _i1.Mock implements _i4.PersistenceService 
           as _i5.Future<void>);
 
   @override
+  bool isAutoCopyMessage() =>
+      (super.noSuchMethod(
+            Invocation.method(#isAutoCopyMessage, []),
+            returnValue: false,
+            returnValueForMissingStub: false,
+          )
+          as bool);
+
+  @override
+  _i5.Future<void> setAutoCopyMessage(bool? autoCopyMessage) =>
+      (super.noSuchMethod(
+            Invocation.method(#setAutoCopyMessage, [autoCopyMessage]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+
+  @override
   bool isMinimizeToTray() =>
       (super.noSuchMethod(
             Invocation.method(#isMinimizeToTray, []),

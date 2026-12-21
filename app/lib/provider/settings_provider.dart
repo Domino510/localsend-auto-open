@@ -66,6 +66,7 @@ class SettingsService extends PureNotifier<SettingsState> {
     receivePin: _persistence.getReceivePin(),
     autoFinish: _persistence.isAutoFinish(),
     autoOpenFolder: _persistence.isAutoOpenFolder(),
+    autoCopyMessage: _persistence.isAutoCopyMessage(),
     minimizeToTray: _persistence.isMinimizeToTray(),
     https: _persistence.isHttps(),
     sendMode: _persistence.getSendMode(),
@@ -228,6 +229,13 @@ class SettingsService extends PureNotifier<SettingsState> {
     await _persistence.setAutoOpenFolder(autoOpenFolder);
     state = state.copyWith(
       autoOpenFolder: autoOpenFolder,
+    );
+  }
+
+  Future<void> setAutoCopyMessage(bool autoCopyMessage) async {
+    await _persistence.setAutoCopyMessage(autoCopyMessage);
+    state = state.copyWith(
+      autoCopyMessage: autoCopyMessage,
     );
   }
 

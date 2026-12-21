@@ -85,6 +85,7 @@ const _quickSave = 'ls_quick_save'; // a QuickSaveMode; was a bool until storage
 const _receivePin = 'ls_receive_pin';
 const _autoFinish = 'ls_auto_finish';
 const _autoOpenFolder = 'ls_auto_open_folder';
+const _autoCopyMessage = 'ls_auto_copy_message';
 const _minimizeToTray = 'ls_minimize_to_tray';
 const _https = 'ls_https';
 const _sendMode = 'ls_send_mode';
@@ -492,6 +493,14 @@ class PersistenceService {
 
   Future<void> setAutoOpenFolder(bool autoOpenFolder) async {
     await _prefs.setBool(_autoOpenFolder, autoOpenFolder);
+  }
+
+  bool isAutoCopyMessage() {
+    return _prefs.getBool(_autoCopyMessage) ?? false;
+  }
+
+  Future<void> setAutoCopyMessage(bool autoCopyMessage) async {
+    await _prefs.setBool(_autoCopyMessage, autoCopyMessage);
   }
 
   bool isMinimizeToTray() {
