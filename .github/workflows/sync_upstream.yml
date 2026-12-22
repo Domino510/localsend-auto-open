@@ -94,7 +94,7 @@ jobs:
 
       - name: Setup Flutter SDK
         if: steps.check.outputs.should_sync == 'true'
-        uses: flutter-actions/setup-flutter@v4
+        uses: flutter-actions/setup-flutter@v5
         with:
           version: ${{ steps.apply.outputs.flutter_version }}
           channel: "stable"
