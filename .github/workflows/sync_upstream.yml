@@ -1,0 +1,148 @@
+name: Sync upstream LocalSend
+
+on:
+  schedule:
+    # Daily at 03:17 UTC (11:17 Asia/Shanghai)
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Check latest upstream release
+        id: check
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          CURRENT_VERSION=$(sed -n 's/^version: \([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' app/pubspec.yaml)
+          CURRENT_TAG="v${CURRENT_VERSION}"
+          LATEST_TAG=$(curl -fsSL -H "Accept: application/vnd.github+json" "https://api.github.com/repos/localsend/localsend/releases/latest" | jq -r '.tag_name')
+
+          echo "Current tag: $CURRENT_TAG"
+          echo "Latest upstream tag: $LATEST_TAG"
+
+          if [ -z "$LATEST_TAG" ] || [ "$LATEST_TAG" = "null" ]; then
+            echo "Could not determine latest upstream release tag."
+            echo "should_sync=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "latest_tag=$LATEST_TAG" >> "$GITHUB_OUTPUT"
+
+          if [ "$LATEST_TAG" = "$CURRENT_TAG" ]; then
+            echo "Already up to date."
+            echo "should_sync=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          RELEASE_TAG="${LATEST_TAG}-auto-open"
+          if gh release view "$RELEASE_TAG" --repo "$REPO" >/dev/null 2>&1; then
+            echo "Release $RELEASE_TAG already exists."
+            echo "should_sync=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          ISSUE_TITLE="自动同步 LocalSend ${LATEST_TAG} 失败"
+          OPEN_ISSUE=$(gh issue list --repo "$REPO" --state open --search "\"$ISSUE_TITLE\" in:title" --json number --jq 'length')
+          if [ "$OPEN_ISSUE" -gt 0 ]; then
+            echo "Failure issue for $LATEST_TAG is already open; skipping."
+            echo "should_sync=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          echo "should_sync=true" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch upstream source and apply patch
+        id: apply
+        if: steps.check.outputs.should_sync == 'true'
+        env:
+          LATEST_TAG: ${{ steps.check.outputs.latest_tag }}
+        run: |
+          UPSTREAM_DIR="$RUNNER_TEMP/upstream"
+          rm -rf "$UPSTREAM_DIR"
+          git clone --depth 1 --branch "$LATEST_TAG" https://github.com/localsend/localsend.git "$UPSTREAM_DIR"
+
+          rsync -a --delete \
+            --exclude='.git' \
+            --exclude='.github/workflows' \
+            --exclude='patches' \
+            "$UPSTREAM_DIR/" ./
+
+          git apply --check patches/auto-open-folder.patch
+          git apply patches/auto-open-folder.patch
+
+          FLUTTER_VERSION=$(jq -r '.flutter' .fvmrc)
+          echo "flutter_version=$FLUTTER_VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Flutter SDK
+        if: steps.check.outputs.should_sync == 'true'
+        uses: flutter-actions/setup-flutter@v4
+        with:
+          version: ${{ steps.apply.outputs.flutter_version }}
+          channel: "stable"
+
+      - name: Regenerate i18n, analyze, and test
+        id: verify
+        if: steps.check.outputs.should_sync == 'true'
+        run: |
+          (cd app && flutter pub get)
+          (cd packages/localsend_isolates/rust_builder/cargokit/build_tool && flutter pub get)
+          (cd app && dart run slang)
+          (cd app && flutter analyze)
+          (cd app && flutter test)
+
+      - name: Commit, push, and trigger desktop build
+        if: steps.check.outputs.should_sync == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LATEST_TAG: ${{ steps.check.outputs.latest_tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "chore: sync LocalSend ${LATEST_TAG} with auto-open-folder patch [skip ci]"
+          git push origin HEAD:main
+          gh workflow run build_windows_auto_open.yml --ref main
+
+      - name: Open issue on sync failure
+        if: failure() && steps.check.outputs.should_sync == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          LATEST_TAG: ${{ steps.check.outputs.latest_tag }}
+          RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          APPLY_OUTCOME: ${{ steps.apply.outcome }}
+          VERIFY_OUTCOME: ${{ steps.verify.outcome }}
+        run: |
+          TITLE="自动同步 LocalSend ${LATEST_TAG} 失败"
+          BODY="$(printf '%s\n' \
+            "检测到上游 LocalSend 新版本 \`${LATEST_TAG}\`，但自动同步未能通过，\`main\` 分支和现有 Release 未被修改。" \
+            "" \
+            "- 应用补丁结果：\`${APPLY_OUTCOME}\`" \
+            "- 代码检查与测试结果：\`${VERIFY_OUTCOME}\`" \
+            "- 运行日志：${RUN_URL}" \
+            "" \
+            "请检查冲突或报错（如果是官方原生实现了自动打开文件夹，直接换回官方正式版即可）。")"
+          gh issue create --repo "$REPO" --title "$TITLE" --body "$BODY"

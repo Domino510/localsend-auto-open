@@ -1,0 +1,468 @@
+diff --git a/app/assets/i18n/en.json b/app/assets/i18n/en.json
+index 06e521b..f748ca2 100644
+--- a/app/assets/i18n/en.json
++++ b/app/assets/i18n/en.json
+@@ -122,6 +122,8 @@
+       "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
+       "requirePin": "@:webSharePage.requirePin",
+       "autoFinish": "Auto Finish",
++      "autoOpenFolder": "Open folder after receiving",
++      "autoCopyMessage": "Copy received text automatically",
+       "destination": "Save to folder",
+       "downloads": "(Downloads)",
+       "saveToGallery": "Save media to gallery",
+diff --git a/app/assets/i18n/zh-CN.json b/app/assets/i18n/zh-CN.json
+index fd2c167..89a2d1e 100644
+--- a/app/assets/i18n/zh-CN.json
++++ b/app/assets/i18n/zh-CN.json
+@@ -122,6 +122,8 @@
+       "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
+       "requirePin": "@:webSharePage.requirePin",
+       "autoFinish": "自动完成传输任务",
++      "autoOpenFolder": "接收完成后自动打开文件夹",
++      "autoCopyMessage": "收到文本后自动复制到剪贴板",
+       "destination": "保存目录",
+       "downloads": "(下载)",
+       "saveToGallery": "保存到相册",
+diff --git a/app/assets/i18n/zh-HK.json b/app/assets/i18n/zh-HK.json
+index 71bdd5e..8835cc6 100644
+--- a/app/assets/i18n/zh-HK.json
++++ b/app/assets/i18n/zh-HK.json
+@@ -122,6 +122,8 @@
+       "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
+       "requirePin": "@:webSharePage.requirePin",
+       "autoFinish": "完成後自動關閉傳輸畫面",
++      "autoOpenFolder": "接收完成後自動開啟資料夾",
++      "autoCopyMessage": "收到文字後自動複製到剪貼簿",
+       "destination": "儲存位置",
+       "downloads": "（下載資料夾）",
+       "saveToGallery": "Save 落相簿",
+diff --git a/app/assets/i18n/zh-TW.json b/app/assets/i18n/zh-TW.json
+index b793b84..78b1b91 100644
+--- a/app/assets/i18n/zh-TW.json
++++ b/app/assets/i18n/zh-TW.json
+@@ -122,6 +122,8 @@
+       "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
+       "requirePin": "@:webSharePage.requirePin",
+       "autoFinish": "自動完成傳送任務",
++      "autoOpenFolder": "接收完成後自動開啟資料夾",
++      "autoCopyMessage": "收到文字後自動複製到剪貼簿",
+       "destination": "儲存目錄",
+       "downloads": "(下載)",
+       "saveToGallery": "儲存媒體至相簿",
+diff --git a/app/lib/model/state/settings_state.dart b/app/lib/model/state/settings_state.dart
+index a5ad4f0..58db58b 100644
+--- a/app/lib/model/state/settings_state.dart
++++ b/app/lib/model/state/settings_state.dart
+@@ -26,6 +26,8 @@ class SettingsState with SettingsStateMappable {
+   final bool quickSaveFromFavorites; // automatically accept file requests from favorites
+   final String? receivePin; // null = disabled
+   final bool autoFinish; // automatically finish sessions
++  final bool autoOpenFolder; // automatically open destination folder after receiving files
++  final bool autoCopyMessage; // automatically copy received text messages to clipboard
+   final bool minimizeToTray; // minimize to tray instead of exiting the app
+   final bool https;
+   final SendMode sendMode;
+@@ -59,6 +61,8 @@ class SettingsState with SettingsStateMappable {
+     required this.quickSaveFromFavorites,
+     required this.receivePin,
+     required this.autoFinish,
++    required this.autoOpenFolder,
++    required this.autoCopyMessage,
+     required this.minimizeToTray,
+     required this.https,
+     required this.sendMode,
+diff --git a/app/lib/model/state/settings_state.mapper.dart b/app/lib/model/state/settings_state.mapper.dart
+index 911de10..fcb0c3d 100644
+--- a/app/lib/model/state/settings_state.mapper.dart
++++ b/app/lib/model/state/settings_state.mapper.dart
+@@ -105,6 +105,16 @@ class SettingsStateMapper extends ClassMapperBase<SettingsState> {
+     'autoFinish',
+     _$autoFinish,
+   );
++  static bool _$autoOpenFolder(SettingsState v) => v.autoOpenFolder;
++  static const Field<SettingsState, bool> _f$autoOpenFolder = Field(
++    'autoOpenFolder',
++    _$autoOpenFolder,
++  );
++  static bool _$autoCopyMessage(SettingsState v) => v.autoCopyMessage;
++  static const Field<SettingsState, bool> _f$autoCopyMessage = Field(
++    'autoCopyMessage',
++    _$autoCopyMessage,
++  );
+   static bool _$minimizeToTray(SettingsState v) => v.minimizeToTray;
+   static const Field<SettingsState, bool> _f$minimizeToTray = Field(
+     'minimizeToTray',
+@@ -194,6 +204,8 @@ class SettingsStateMapper extends ClassMapperBase<SettingsState> {
+     #quickSaveFromFavorites: _f$quickSaveFromFavorites,
+     #receivePin: _f$receivePin,
+     #autoFinish: _f$autoFinish,
++    #autoOpenFolder: _f$autoOpenFolder,
++    #autoCopyMessage: _f$autoCopyMessage,
+     #minimizeToTray: _f$minimizeToTray,
+     #https: _f$https,
+     #sendMode: _f$sendMode,
+@@ -229,6 +241,8 @@ class SettingsStateMapper extends ClassMapperBase<SettingsState> {
+       quickSaveFromFavorites: data.dec(_f$quickSaveFromFavorites),
+       receivePin: data.dec(_f$receivePin),
+       autoFinish: data.dec(_f$autoFinish),
++      autoOpenFolder: data.dec(_f$autoOpenFolder),
++      autoCopyMessage: data.dec(_f$autoCopyMessage),
+       minimizeToTray: data.dec(_f$minimizeToTray),
+       https: data.dec(_f$https),
+       sendMode: data.dec(_f$sendMode),
+@@ -330,6 +344,8 @@ abstract class SettingsStateCopyWith<$R, $In extends SettingsState, $Out>
+     bool? quickSaveFromFavorites,
+     String? receivePin,
+     bool? autoFinish,
++    bool? autoOpenFolder,
++    bool? autoCopyMessage,
+     bool? minimizeToTray,
+     bool? https,
+     SendMode? sendMode,
+@@ -393,6 +409,8 @@ class _SettingsStateCopyWithImpl<$R, $Out>
+     bool? quickSaveFromFavorites,
+     Object? receivePin = $none,
+     bool? autoFinish,
++    bool? autoOpenFolder,
++    bool? autoCopyMessage,
+     bool? minimizeToTray,
+     bool? https,
+     SendMode? sendMode,
+@@ -427,6 +445,8 @@ class _SettingsStateCopyWithImpl<$R, $Out>
+         #quickSaveFromFavorites: quickSaveFromFavorites,
+       if (receivePin != $none) #receivePin: receivePin,
+       if (autoFinish != null) #autoFinish: autoFinish,
++      if (autoOpenFolder != null) #autoOpenFolder: autoOpenFolder,
++      if (autoCopyMessage != null) #autoCopyMessage: autoCopyMessage,
+       if (minimizeToTray != null) #minimizeToTray: minimizeToTray,
+       if (https != null) #https: https,
+       if (sendMode != null) #sendMode: sendMode,
+@@ -468,6 +488,8 @@ class _SettingsStateCopyWithImpl<$R, $Out>
+     ),
+     receivePin: data.get(#receivePin, or: $value.receivePin),
+     autoFinish: data.get(#autoFinish, or: $value.autoFinish),
++    autoOpenFolder: data.get(#autoOpenFolder, or: $value.autoOpenFolder),
++    autoCopyMessage: data.get(#autoCopyMessage, or: $value.autoCopyMessage),
+     minimizeToTray: data.get(#minimizeToTray, or: $value.minimizeToTray),
+     https: data.get(#https, or: $value.https),
+     sendMode: data.get(#sendMode, or: $value.sendMode),
+diff --git a/app/lib/pages/tabs/settings_tab.dart b/app/lib/pages/tabs/settings_tab.dart
+index c73cf7c..05dd433 100644
+--- a/app/lib/pages/tabs/settings_tab.dart
++++ b/app/lib/pages/tabs/settings_tab.dart
+@@ -272,6 +272,22 @@ class SettingsTab extends StatelessWidget {
+                     await ref.notifier(settingsProvider).setAutoFinish(b);
+                   },
+                 ),
++                if (checkPlatformIsDesktop()) ...[
++                  _BooleanEntry(
++                    label: t.settingsTab.receive.autoOpenFolder,
++                    value: vm.settings.autoOpenFolder,
++                    onChanged: (b) async {
++                      await ref.notifier(settingsProvider).setAutoOpenFolder(b);
++                    },
++                  ),
++                  _BooleanEntry(
++                    label: t.settingsTab.receive.autoCopyMessage,
++                    value: vm.settings.autoCopyMessage,
++                    onChanged: (b) async {
++                      await ref.notifier(settingsProvider).setAutoCopyMessage(b);
++                    },
++                  ),
++                ],
+                 _BooleanEntry(
+                   label: t.settingsTab.receive.saveToHistory,
+                   value: vm.settings.saveToHistory,
+diff --git a/app/lib/provider/network/server/controller/receive_controller.dart b/app/lib/provider/network/server/controller/receive_controller.dart
+index cc3f480..617291d 100644
+--- a/app/lib/provider/network/server/controller/receive_controller.dart
++++ b/app/lib/provider/network/server/controller/receive_controller.dart
+@@ -1,8 +1,8 @@
+ import 'dart:async';
+ import 'dart:convert';
++import 'dart:io';
+ import 'package:collection/collection.dart';
+-import 'package:flutter/foundation.dart';
+-import 'package:flutter/material.dart';
++import 'package:flutter/services.dart';
+ import 'package:localsend_app/model/state/server/receive_session_state.dart';
+ import 'package:localsend_app/model/state/server/receiving_file.dart';
+ import 'package:localsend_app/pages/home_page.dart';
+@@ -22,6 +22,7 @@ import 'package:localsend_app/provider/security_provider.dart';
+ import 'package:localsend_app/provider/selection/selected_receiving_files_provider.dart';
+ import 'package:localsend_app/provider/settings_provider.dart';
+ import 'package:localsend_app/util/native/directories.dart';
++import 'package:localsend_app/util/native/open_folder.dart';
+ import 'package:localsend_app/util/native/platform_check.dart';
+ import 'package:localsend_app/util/native/tray_helper.dart';
+ import 'package:localsend_app/widget/dialogs/open_file_dialog.dart';
+@@ -34,6 +35,7 @@ import 'package:localsend_isolates/rust/api/server.dart' show SessionEndReasonV2
+ import 'package:localsend_isolates/util/rust.dart';
+ import 'package:localsend_isolates/util/transfer_notification.dart';
+ import 'package:logging/logging.dart';
++import 'package:path/path.dart' as path;
+ import 'package:permission_handler/permission_handler.dart';
+ import 'package:refena_flutter/refena_flutter.dart';
+ import 'package:routerino/routerino.dart';
+@@ -179,6 +181,13 @@ class ReceiveController {
+               timestamp: DateTime.now().toUtc(),
+             ),
+           );
++      if (settings.autoCopyMessage && checkPlatformIsDesktop() && message.isNotEmpty) {
++        try {
++          await Clipboard.setData(ClipboardData(text: message));
++        } catch (e) {
++          _logger.warning('Failed to copy received text to clipboard', e);
++        }
++      }
+     }
+ 
+     final receiveProvider = ViewProvider((ref) {
+@@ -422,6 +431,12 @@ class ReceiveController {
+           quickSave = true;
+         }
+       }
++      final finishedFilePaths = session.files.values
++          .where((f) => f.path != null && f.path!.isNotEmpty && !f.savedToGallery && f.errorMessage == null)
++          .map((f) => f.path!)
++          .toList();
++      final autoOpenFolder =
++          settings.autoOpenFolder && checkPlatformIsDesktop() && !hasError && !session.isMessageRequest && finishedFilePaths.isNotEmpty;
+       if (quickSave) {
+         // close the session **after** the response has been sent
+         Future.delayed(Duration.zero, () {
+@@ -431,8 +446,11 @@ class ReceiveController {
+           // ignore: use_build_context_synchronously, discarded_futures
+           Routerino.context.pushRootImmediately(() => const HomePage(initialTab: HomeTab.receive, appStart: false));
+ 
+-          // open the dialog to open file instantly
+-          if (filePath != null && filePath.isNotEmpty) {
++          if (autoOpenFolder) {
++            // ignore: discarded_futures
++            _openReceivedFilesFolder(finishedFilePaths, session.destinationDirectory);
++          } else if (filePath != null && filePath.isNotEmpty) {
++            // open the dialog to open file instantly
+             // ignore: discarded_futures
+             OpenFileDialog.open(
+               Routerino.context, // ignore: use_build_context_synchronously
+@@ -442,6 +460,8 @@ class ReceiveController {
+             );
+           }
+         });
++      } else if (autoOpenFolder) {
++        unawaited(_openReceivedFilesFolder(finishedFilePaths, session.destinationDirectory));
+       }
+       _logger.info('Received all files.');
+     }
+@@ -717,6 +737,52 @@ void _cancelBySender(ServerUtils server) {
+   );
+ }
+ 
++Future<void> _openReceivedFilesFolder(List<String> filePaths, String destinationDirectory) async {
++  if (filePaths.isEmpty) {
++    return;
++  }
++
++  if (filePaths.length == 1) {
++    final singlePath = filePaths.first;
++    await openFolder(
++      folderPath: File(singlePath).parent.path,
++      fileName: path.basename(singlePath),
++    );
++    return;
++  }
++
++  final targetDirectory = _resolveCommonDirectory(filePaths, destinationDirectory).replaceAll('\\', '/');
++  await openFolder(folderPath: targetDirectory);
++}
++
++String _resolveCommonDirectory(List<String> filePaths, String fallbackDirectory) {
++  final fallback = path.normalize(fallbackDirectory);
++  final splitDirs = filePaths.map((filePath) => path.split(path.dirname(path.normalize(filePath)))).toList();
++  if (splitDirs.isEmpty) {
++    return fallback;
++  }
++
++  final first = splitDirs.first;
++  int commonLength = first.length;
++  for (final parts in splitDirs.skip(1)) {
++    final limit = parts.length < commonLength ? parts.length : commonLength;
++    int i = 0;
++    while (i < limit && path.equals(first[i], parts[i])) {
++      i++;
++    }
++    commonLength = i;
++    if (commonLength == 0) {
++      return fallback;
++    }
++  }
++
++  final candidate = path.joinAll(first.sublist(0, commonLength));
++  if (path.isWithin(fallback, candidate) || path.equals(fallback, candidate)) {
++    return candidate;
++  }
++  return fallback;
++}
++
+ extension on ReceiveSessionState {
+   ReceiveSessionState fileFinished({
+     required String fileId,
+diff --git a/app/lib/provider/persistence_provider.dart b/app/lib/provider/persistence_provider.dart
+index d9fa086..32adee4 100644
+--- a/app/lib/provider/persistence_provider.dart
++++ b/app/lib/provider/persistence_provider.dart
+@@ -84,6 +84,8 @@ const _saveToHistory = 'ls_save_to_history';
+ const _quickSave = 'ls_quick_save'; // a QuickSaveMode; was a bool until storage version 2 ('ls_quick_save_from_favorites' is merged into this key)
+ const _receivePin = 'ls_receive_pin';
+ const _autoFinish = 'ls_auto_finish';
++const _autoOpenFolder = 'ls_auto_open_folder';
++const _autoCopyMessage = 'ls_auto_copy_message';
+ const _minimizeToTray = 'ls_minimize_to_tray';
+ const _https = 'ls_https';
+ const _sendMode = 'ls_send_mode';
+@@ -485,6 +487,22 @@ class PersistenceService {
+     await _prefs.setBool(_autoFinish, autoFinish);
+   }
+ 
++  bool isAutoOpenFolder() {
++    return _prefs.getBool(_autoOpenFolder) ?? false;
++  }
++
++  Future<void> setAutoOpenFolder(bool autoOpenFolder) async {
++    await _prefs.setBool(_autoOpenFolder, autoOpenFolder);
++  }
++
++  bool isAutoCopyMessage() {
++    return _prefs.getBool(_autoCopyMessage) ?? false;
++  }
++
++  Future<void> setAutoCopyMessage(bool autoCopyMessage) async {
++    await _prefs.setBool(_autoCopyMessage, autoCopyMessage);
++  }
++
+   bool isMinimizeToTray() {
+     return _prefs.getBool(_minimizeToTray) ?? false;
+   }
+diff --git a/app/lib/provider/settings_provider.dart b/app/lib/provider/settings_provider.dart
+index ee74915..b02124f 100644
+--- a/app/lib/provider/settings_provider.dart
++++ b/app/lib/provider/settings_provider.dart
+@@ -65,6 +65,8 @@ class SettingsService extends PureNotifier<SettingsState> {
+     quickSaveFromFavorites: _persistence.getQuickSave() == QuickSaveMode.paired,
+     receivePin: _persistence.getReceivePin(),
+     autoFinish: _persistence.isAutoFinish(),
++    autoOpenFolder: _persistence.isAutoOpenFolder(),
++    autoCopyMessage: _persistence.isAutoCopyMessage(),
+     minimizeToTray: _persistence.isMinimizeToTray(),
+     https: _persistence.isHttps(),
+     sendMode: _persistence.getSendMode(),
+@@ -223,6 +225,20 @@ class SettingsService extends PureNotifier<SettingsState> {
+     );
+   }
+ 
++  Future<void> setAutoOpenFolder(bool autoOpenFolder) async {
++    await _persistence.setAutoOpenFolder(autoOpenFolder);
++    state = state.copyWith(
++      autoOpenFolder: autoOpenFolder,
++    );
++  }
++
++  Future<void> setAutoCopyMessage(bool autoCopyMessage) async {
++    await _persistence.setAutoCopyMessage(autoCopyMessage);
++    state = state.copyWith(
++      autoCopyMessage: autoCopyMessage,
++    );
++  }
++
+   Future<void> setMinimizeToTray(bool minimizeToTray) async {
+     await _persistence.setMinimizeToTray(minimizeToTray);
+     state = state.copyWith(
+diff --git a/app/lib/util/native/open_folder.dart b/app/lib/util/native/open_folder.dart
+index 20c463b..6859540 100644
+--- a/app/lib/util/native/open_folder.dart
++++ b/app/lib/util/native/open_folder.dart
+@@ -20,19 +20,19 @@ Future<void> openFolder({
+ 
+   if (fileName != null && checkPlatform([TargetPlatform.windows, TargetPlatform.linux, TargetPlatform.macOS])) {
+     // open folder and select file
++    final nativeFolderPath = defaultTargetPlatform == TargetPlatform.windows ? folderPath.replaceAll('/', '\\') : folderPath;
+ 
+-    if (defaultTargetPlatform == TargetPlatform.windows) {
+-      folderPath = folderPath.replaceAll('/', '\\');
+-    }
+-
+-    final result = await _showInFileManager(folderPath: folderPath, fileName: fileName);
+-    _logger.info('Open folder result: $result, path: $folderPath, file: $fileName');
++    final result = await _showInFileManager(folderPath: nativeFolderPath, fileName: fileName);
++    _logger.info('Open folder result: $result, path: $nativeFolderPath, file: $fileName');
+     if (result) {
+       return;
+     }
+     // fall through: open the folder without selecting the file
+   }
+ 
++  if (defaultTargetPlatform == TargetPlatform.windows) {
++    folderPath = folderPath.replaceAll('\\', '/');
++  }
+   if (!folderPath.endsWith('/')) {
+     folderPath = '$folderPath/';
+   }
+@@ -56,6 +56,10 @@ Future<bool> _showInFileManager({required String folderPath, required String fil
+         final result = await Process.run('open', ['-R', filePath]);
+         return result.exitCode == 0;
+       case TargetPlatform.windows:
++        // explorer.exe treats commas in /select arguments as delimiters, so fall back to opening the folder.
++        if (filePath.contains(',')) {
++          return false;
++        }
+         // explorer.exe exit codes are meaningless (it usually returns 1 even on success)
+         await Process.run('explorer.exe', ['/select,', filePath]);
+         return true;
+diff --git a/app/test/mocks.mocks.dart b/app/test/mocks.mocks.dart
+index f2c0ccd..9732446 100644
+--- a/app/test/mocks.mocks.dart
++++ b/app/test/mocks.mocks.dart
+@@ -515,6 +515,42 @@ class MockPersistenceService extends _i1.Mock implements _i4.PersistenceService
+           )
+           as _i5.Future<void>);
+ 
++  @override
++  bool isAutoOpenFolder() =>
++      (super.noSuchMethod(
++            Invocation.method(#isAutoOpenFolder, []),
++            returnValue: false,
++            returnValueForMissingStub: false,
++          )
++          as bool);
++
++  @override
++  _i5.Future<void> setAutoOpenFolder(bool? autoOpenFolder) =>
++      (super.noSuchMethod(
++            Invocation.method(#setAutoOpenFolder, [autoOpenFolder]),
++            returnValue: _i5.Future<void>.value(),
++            returnValueForMissingStub: _i5.Future<void>.value(),
++          )
++          as _i5.Future<void>);
++
++  @override
++  bool isAutoCopyMessage() =>
++      (super.noSuchMethod(
++            Invocation.method(#isAutoCopyMessage, []),
++            returnValue: false,
++            returnValueForMissingStub: false,
++          )
++          as bool);
++
++  @override
++  _i5.Future<void> setAutoCopyMessage(bool? autoCopyMessage) =>
++      (super.noSuchMethod(
++            Invocation.method(#setAutoCopyMessage, [autoCopyMessage]),
++            returnValue: _i5.Future<void>.value(),
++            returnValueForMissingStub: _i5.Future<void>.value(),
++          )
++          as _i5.Future<void>);
++
+   @override
+   bool isMinimizeToTray() =>
+       (super.noSuchMethod(

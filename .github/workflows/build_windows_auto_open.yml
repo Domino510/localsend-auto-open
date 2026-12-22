@@ -5,14 +5,16 @@ on:
     branches: [main]
   workflow_dispatch:
 
-env:
-  FLUTTER_VERSION: "3.41.9"
+concurrency:
+  group: build-desktop-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   verify:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.get_version.outputs.version }}
+      flutter_version: ${{ steps.get_flutter_version.outputs.flutter_version }}
 
     steps:
       - uses: actions/checkout@v6
@@ -21,12 +23,18 @@ jobs:
         id: get_version
         run: |
           VERSION=$(sed -n 's/^version: \([0-9]*\.[0-9]*\.[0-9]*\).*/\1/p' app/pubspec.yaml)
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Get Flutter version from .fvmrc
+        id: get_flutter_version
+        run: |
+          FLUTTER_VERSION=$(jq -r '.flutter' .fvmrc)
+          echo "flutter_version=$FLUTTER_VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Setup Flutter SDK
         uses: flutter-actions/setup-flutter@v4
         with:
-          version: ${{ env.FLUTTER_VERSION }}
+          version: ${{ steps.get_flutter_version.outputs.flutter_version }}
           channel: "stable"
 
       - name: Dependencies (app)
@@ -66,7 +74,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
+          flutter-version: ${{ needs.verify.outputs.flutter_version }}
           channel: "stable"
 
       # Required by the CMake install step (app/windows/CMakeLists.txt installs localsend_msix_helper.msix)
@@ -142,7 +150,7 @@ jobs:
       - name: Setup Flutter SDK
         uses: flutter-actions/setup-flutter@v4
         with:
-          version: ${{ env.FLUTTER_VERSION }}
+          version: ${{ needs.verify.outputs.flutter_version }}
           channel: "stable"
 
       - name: Dependencies
