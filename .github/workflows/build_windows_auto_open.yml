@@ -171,6 +171,28 @@ jobs:
             PROVISIONING_PROFILE_SPECIFIER="" \
             build
 
+      - name: Re-sign app bundle ad-hoc without hardened runtime
+        run: |
+          APP_PATH="app/build/macos/Build/Products/Release/LocalSend.app"
+          SIGN_TMP="$RUNNER_TEMP/macos-entitlements"
+          mkdir -p "$SIGN_TMP"
+          # Ad-hoc binaries with hardened runtime enabled reject ad-hoc embedded frameworks (different Team IDs).
+          # Re-sign nested bundles and main app without --options runtime while preserving entitlements.
+          sign_preserving_entitlements() {
+            local target="$1"
+            local plist="$2"
+            codesign -d --entitlements "$plist" --xml "$target" 2>/dev/null || true
+            if [ -s "$plist" ]; then
+              codesign --force --sign - --entitlements "$plist" "$target"
+            else
+              codesign --force --sign - "$target"
+            fi
+          }
+          sign_preserving_entitlements "$APP_PATH/Contents/Library/LoginItems/LaunchAtLoginHelper.app" "$SIGN_TMP/helper.plist"
+          sign_preserving_entitlements "$APP_PATH/Contents/PlugIns/ShareExtension.appex" "$SIGN_TMP/ext.plist"
+          sign_preserving_entitlements "$APP_PATH" "$SIGN_TMP/app.plist"
+          codesign --verify --deep --strict "$APP_PATH"
+
       - name: Verify app signature and architecture
         run: |
           APP_PATH="app/build/macos/Build/Products/Release/LocalSend.app"
