@@ -141,7 +141,7 @@ jobs:
 
   build_macos:
     needs: verify
-    runs-on: macos-latest
+    runs-on: macos-15-intel
 
     steps:
       - name: Checkout repository
@@ -284,7 +284,7 @@ jobs:
 
   notify_failure:
     needs: [verify, build_windows_x86_64, build_macos, release]
-    if: failure()
+    if: ${{ always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-latest
     permissions:
       issues: write
