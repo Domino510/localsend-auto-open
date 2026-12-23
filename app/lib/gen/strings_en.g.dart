@@ -214,6 +214,9 @@ class Translations$receiveTab$en {
 
   /// en: 'Receive via link'
   String get link => 'Receive via link';
+
+  /// en: 'Update available: v{version}'
+  String updateAvailable({required Object version}) => 'Update available: v${version}';
 }
 
 // Path: sendTab

@@ -1,8 +1,18 @@
 diff --git a/app/assets/i18n/en.json b/app/assets/i18n/en.json
-index 06e521b..f748ca2 100644
+index 06e521b..08c189f 100644
 --- a/app/assets/i18n/en.json
 +++ b/app/assets/i18n/en.json
-@@ -122,6 +122,8 @@
+@@ -52,7 +52,8 @@
+       "favorites": "Favorites",
+       "on": "@:general.on"
+     },
+-    "link": "Receive via link"
++    "link": "Receive via link",
++    "updateAvailable": "Update available: v{version}"
+   },
+   "sendTab": {
+     "title": "Send",
+@@ -122,6 +123,8 @@
        "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
        "requirePin": "@:webSharePage.requirePin",
        "autoFinish": "Auto Finish",
@@ -12,10 +22,20 @@ index 06e521b..f748ca2 100644
        "downloads": "(Downloads)",
        "saveToGallery": "Save media to gallery",
 diff --git a/app/assets/i18n/zh-CN.json b/app/assets/i18n/zh-CN.json
-index fd2c167..89a2d1e 100644
+index fd2c167..0e81272 100644
 --- a/app/assets/i18n/zh-CN.json
 +++ b/app/assets/i18n/zh-CN.json
-@@ -122,6 +122,8 @@
+@@ -52,7 +52,8 @@
+       "favorites": "收藏夹",
+       "on": "@:general.on"
+     },
+-    "link": "通过链接接收"
++    "link": "通过链接接收",
++    "updateAvailable": "发现新版本：v{version}"
+   },
+   "sendTab": {
+     "title": "发送",
+@@ -122,6 +123,8 @@
        "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
        "requirePin": "@:webSharePage.requirePin",
        "autoFinish": "自动完成传输任务",
@@ -25,10 +45,20 @@ index fd2c167..89a2d1e 100644
        "downloads": "(下载)",
        "saveToGallery": "保存到相册",
 diff --git a/app/assets/i18n/zh-HK.json b/app/assets/i18n/zh-HK.json
-index 71bdd5e..8835cc6 100644
+index 71bdd5e..4f3df6d 100644
 --- a/app/assets/i18n/zh-HK.json
 +++ b/app/assets/i18n/zh-HK.json
-@@ -122,6 +122,8 @@
+@@ -52,7 +52,8 @@
+       "favorites": "已收藏裝置",
+       "on": "@:general.on"
+     },
+-    "link": "用 link 接收"
++    "link": "用 link 接收",
++    "updateAvailable": "發現新版本：v{version}"
+   },
+   "sendTab": {
+     "title": "@:settingsTab.send.title",
+@@ -122,6 +123,8 @@
        "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
        "requirePin": "@:webSharePage.requirePin",
        "autoFinish": "完成後自動關閉傳輸畫面",
@@ -38,10 +68,20 @@ index 71bdd5e..8835cc6 100644
        "downloads": "（下載資料夾）",
        "saveToGallery": "Save 落相簿",
 diff --git a/app/assets/i18n/zh-TW.json b/app/assets/i18n/zh-TW.json
-index b793b84..78b1b91 100644
+index b793b84..4972855 100644
 --- a/app/assets/i18n/zh-TW.json
 +++ b/app/assets/i18n/zh-TW.json
-@@ -122,6 +122,8 @@
+@@ -52,7 +52,8 @@
+       "favorites": "最愛",
+       "on": "@:general.on"
+     },
+-    "link": "透過連結接收"
++    "link": "透過連結接收",
++    "updateAvailable": "發現新版本：v{version}"
+   },
+   "sendTab": {
+     "title": "傳送",
+@@ -122,6 +123,8 @@
        "quickSaveFromFavorites": "@:general.quickSaveFromFavorites",
        "requirePin": "@:webSharePage.requirePin",
        "autoFinish": "自動完成傳送任務",
@@ -50,6 +90,27 @@ index b793b84..78b1b91 100644
        "destination": "儲存目錄",
        "downloads": "(下載)",
        "saveToGallery": "儲存媒體至相簿",
+diff --git a/app/lib/config/init.dart b/app/lib/config/init.dart
+index 4a97863..77f9515 100644
+--- a/app/lib/config/init.dart
++++ b/app/lib/config/init.dart
+@@ -24,6 +24,7 @@ import 'package:localsend_app/provider/purchase_provider.dart';
+ import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
+ import 'package:localsend_app/provider/settings_provider.dart';
+ import 'package:localsend_app/provider/tv_provider.dart';
++import 'package:localsend_app/provider/update_check_provider.dart';
+ import 'package:localsend_app/provider/version_provider.dart';
+ import 'package:localsend_app/provider/whats_new_provider.dart';
+ import 'package:localsend_app/provider/window_dimensions_provider.dart';
+@@ -337,6 +338,8 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
+ 
+   await ref.read(persistenceProvider).setWhatsNew(version);
+ 
++  unawaited(checkForAppUpdate(ref, currentVersion: version));
++
+   // [FOSS_REMOVE_START]
+   if (checkPlatformSupportPayment()) {
+     // ignore: unawaited_futures
 diff --git a/app/lib/model/state/settings_state.dart b/app/lib/model/state/settings_state.dart
 index a5ad4f0..58db58b 100644
 --- a/app/lib/model/state/settings_state.dart
@@ -147,6 +208,97 @@ index 911de10..fcb0c3d 100644
      minimizeToTray: data.get(#minimizeToTray, or: $value.minimizeToTray),
      https: data.get(#https, or: $value.https),
      sendMode: data.get(#sendMode, or: $value.sendMode),
+diff --git a/app/lib/pages/tabs/receive_tab.dart b/app/lib/pages/tabs/receive_tab.dart
+index 14d96f5..8144aea 100644
+--- a/app/lib/pages/tabs/receive_tab.dart
++++ b/app/lib/pages/tabs/receive_tab.dart
+@@ -11,6 +11,7 @@ import 'package:localsend_app/provider/animation_provider.dart';
+ import 'package:localsend_app/provider/local_ip_provider.dart';
+ import 'package:localsend_app/provider/network/server/server_provider.dart';
+ import 'package:localsend_app/provider/settings_provider.dart';
++import 'package:localsend_app/provider/update_check_provider.dart';
+ import 'package:localsend_app/provider/whats_new_provider.dart';
+ import 'package:localsend_app/util/ip_helper.dart';
+ import 'package:localsend_app/widget/animations/initial_fade_transition.dart';
+@@ -24,6 +25,7 @@ import 'package:localsend_isolates/util/sleep.dart';
+ import 'package:refena_flutter/addons.dart';
+ import 'package:refena_flutter/refena_flutter.dart';
+ import 'package:routerino/routerino.dart';
++import 'package:url_launcher/url_launcher.dart';
+ 
+ class ReceiveTab extends StatefulWidget {
+   const ReceiveTab();
+@@ -139,6 +141,53 @@ class _ReceiveTabState extends State<ReceiveTab> {
+   }
+ }
+ 
++/// Announces a newer release available in the custom repository, see [updateBannerProvider].
++class _UpdateBanner extends StatelessWidget {
++  final UpdateInfo update;
++
++  const _UpdateBanner({required this.update});
++
++  @override
++  Widget build(BuildContext context) {
++    final colors = Theme.of(context).colorScheme;
++    return Card(
++      margin: const EdgeInsets.only(right: 8),
++      clipBehavior: Clip.antiAlias,
++      shape: const StadiumBorder(),
++      color: colors.secondaryContainerIfDark,
++      child: InkWell(
++        onTap: () async {
++          await launchUrl(Uri.parse(update.url), mode: LaunchMode.externalApplication);
++        },
++        child: Padding(
++          padding: const EdgeInsets.only(left: 12),
++          child: Row(
++            mainAxisSize: MainAxisSize.min,
++            children: [
++              Icon(Icons.system_update_alt, size: 18, color: colors.primary),
++              const SizedBox(width: 8),
++              Flexible(
++                child: Text(
++                  t.receiveTab.updateAvailable(version: update.version),
++                  maxLines: 1,
++                  overflow: TextOverflow.ellipsis,
++                ),
++              ),
++              IconButton(
++                onPressed: () async => await dismissAppUpdate(context.ref, update.version),
++                tooltip: t.general.close,
++                iconSize: 18,
++                visualDensity: VisualDensity.compact,
++                icon: const Icon(Icons.close),
++              ),
++            ],
++          ),
++        ),
++      ),
++    );
++  }
++}
++
+ /// Announces the release the app was just updated to, see [whatsNewBannerProvider].
+ class _WhatsNewBanner extends StatelessWidget {
+   const _WhatsNewBanner();
+@@ -210,6 +259,7 @@ class _CornerButtons extends StatelessWidget {
+ 
+   @override
+   Widget build(BuildContext context) {
++    final update = context.watch(updateBannerProvider);
+     return Align(
+       alignment: Alignment.topRight,
+       child: Padding(
+@@ -223,7 +273,7 @@ class _CornerButtons extends StatelessWidget {
+                 child: AnimatedOpacity(
+                   opacity: showHistoryButton ? 1 : 0,
+                   duration: const Duration(milliseconds: 200),
+-                  child: const _WhatsNewBanner(),
++                  child: update != null ? _UpdateBanner(update: update) : const _WhatsNewBanner(),
+                 ),
+               ),
+             if (!showAdvanced)
 diff --git a/app/lib/pages/tabs/settings_tab.dart b/app/lib/pages/tabs/settings_tab.dart
 index c73cf7c..05dd433 100644
 --- a/app/lib/pages/tabs/settings_tab.dart
@@ -309,7 +461,7 @@ index cc3f480..617291d 100644
    ReceiveSessionState fileFinished({
      required String fileId,
 diff --git a/app/lib/provider/persistence_provider.dart b/app/lib/provider/persistence_provider.dart
-index d9fa086..32adee4 100644
+index d9fa086..86a2b79 100644
 --- a/app/lib/provider/persistence_provider.dart
 +++ b/app/lib/provider/persistence_provider.dart
 @@ -84,6 +84,8 @@ const _saveToHistory = 'ls_save_to_history';
@@ -321,7 +473,18 @@ index d9fa086..32adee4 100644
  const _minimizeToTray = 'ls_minimize_to_tray';
  const _https = 'ls_https';
  const _sendMode = 'ls_send_mode';
-@@ -485,6 +487,22 @@ class PersistenceService {
+@@ -96,6 +98,10 @@ const _createChecksums = 'ls_create_checksums';
+ const _verifyChecksums = 'ls_verify_checksums';
+ const _advancedSettingsKey = 'ls_advanced_settings';
+ const _whatsNewKey = 'ls_whats_new';
++const _lastUpdateCheckMsKey = 'ls_last_update_check_ms';
++const _ignoredUpdateVersionKey = 'ls_ignored_update_version';
++const _availableUpdateVersionKey = 'ls_available_update_version';
++const _availableUpdateUrlKey = 'ls_available_update_url';
+ 
+ final persistenceProvider = Provider<PersistenceService>((ref) {
+   throw Exception('persistenceProvider not initialized');
+@@ -485,6 +491,22 @@ class PersistenceService {
      await _prefs.setBool(_autoFinish, autoFinish);
    }
  
@@ -343,6 +506,57 @@ index d9fa086..32adee4 100644
 +
    bool isMinimizeToTray() {
      return _prefs.getBool(_minimizeToTray) ?? false;
+   }
+@@ -600,6 +622,50 @@ class PersistenceService {
+     await _prefs.setString(_whatsNewKey, version);
+   }
+ 
++  int? getLastUpdateCheckMs() {
++    return _prefs.getInt(_lastUpdateCheckMsKey);
++  }
++
++  Future<void> setLastUpdateCheckMs(int timestampMs) async {
++    await _prefs.setInt(_lastUpdateCheckMsKey, timestampMs);
++  }
++
++  String? getIgnoredUpdateVersion() {
++    return _prefs.getString(_ignoredUpdateVersionKey);
++  }
++
++  Future<void> setIgnoredUpdateVersion(String? version) async {
++    if (version == null) {
++      await _prefs.remove(_ignoredUpdateVersionKey);
++    } else {
++      await _prefs.setString(_ignoredUpdateVersionKey, version);
++    }
++  }
++
++  String? getAvailableUpdateVersion() {
++    return _prefs.getString(_availableUpdateVersionKey);
++  }
++
++  Future<void> setAvailableUpdateVersion(String? version) async {
++    if (version == null) {
++      await _prefs.remove(_availableUpdateVersionKey);
++    } else {
++      await _prefs.setString(_availableUpdateVersionKey, version);
++    }
++  }
++
++  String? getAvailableUpdateUrl() {
++    return _prefs.getString(_availableUpdateUrlKey);
++  }
++
++  Future<void> setAvailableUpdateUrl(String? url) async {
++    if (url == null) {
++      await _prefs.remove(_availableUpdateUrlKey);
++    } else {
++      await _prefs.setString(_availableUpdateUrlKey, url);
++    }
++  }
++
+   Future<void> clear() async {
+     await _prefs.clear();
    }
 diff --git a/app/lib/provider/settings_provider.dart b/app/lib/provider/settings_provider.dart
 index ee74915..b02124f 100644
@@ -378,6 +592,142 @@ index ee74915..b02124f 100644
    Future<void> setMinimizeToTray(bool minimizeToTray) async {
      await _persistence.setMinimizeToTray(minimizeToTray);
      state = state.copyWith(
+diff --git a/app/lib/provider/update_check_provider.dart b/app/lib/provider/update_check_provider.dart
+new file mode 100644
+index 0000000..d1e752a
+--- /dev/null
++++ b/app/lib/provider/update_check_provider.dart
+@@ -0,0 +1,130 @@
++import 'dart:async';
++import 'dart:convert';
++import 'dart:io';
++
++import 'package:localsend_app/provider/persistence_provider.dart';
++import 'package:localsend_app/util/changelog.dart';
++import 'package:localsend_app/util/native/platform_check.dart';
++import 'package:logging/logging.dart';
++import 'package:refena_flutter/refena_flutter.dart';
++
++final _logger = Logger('UpdateCheck');
++
++const _latestReleaseApiUrl = 'https://api.github.com/repos/Domino510/localsend-auto-open/releases/latest';
++const _repoUrlPrefix = 'https://github.com/Domino510/localsend-auto-open/';
++const _defaultReleasesUrl = '${_repoUrlPrefix}releases/latest';
++const _checkInterval = Duration(hours: 24);
++final _versionPattern = RegExp(r'^v?(\d+(?:\.\d+)+)');
++
++class UpdateInfo {
++  final String version;
++  final String url;
++
++  const UpdateInfo({
++    required this.version,
++    required this.url,
++  });
++}
++
++/// Newer release published in the custom GitHub repository, announced by a banner in the receive tab.
++final updateBannerProvider = StateProvider<UpdateInfo?>((ref) => null, debugLabel: 'updateBannerProvider');
++
++Future<void> checkForAppUpdate(Ref ref, {required String currentVersion}) async {
++  if (!checkPlatformIsDesktop()) {
++    return;
++  }
++
++  final persistence = ref.read(persistenceProvider);
++  final ignoredVersion = persistence.getIgnoredUpdateVersion();
++  final cachedVersion = persistence.getAvailableUpdateVersion();
++  final cachedUrl = persistence.getAvailableUpdateUrl();
++
++  if (cachedVersion != null) {
++    if (isNewerVersion(cachedVersion, currentVersion)) {
++      if (cachedVersion != ignoredVersion) {
++        ref
++            .notifier(updateBannerProvider)
++            .setState(
++              (_) => UpdateInfo(
++                version: cachedVersion,
++                url: _sanitizeReleaseUrl(cachedUrl),
++              ),
++            );
++      }
++    } else {
++      await persistence.setAvailableUpdateVersion(null);
++      await persistence.setAvailableUpdateUrl(null);
++      ref.notifier(updateBannerProvider).setState((_) => null);
++    }
++  }
++
++  final nowMs = DateTime.now().millisecondsSinceEpoch;
++  final lastCheckMs = persistence.getLastUpdateCheckMs();
++  if (lastCheckMs != null && nowMs - lastCheckMs < _checkInterval.inMilliseconds) {
++    return;
++  }
++
++  await persistence.setLastUpdateCheckMs(nowMs);
++
++  final client = HttpClient()..connectionTimeout = const Duration(seconds: 5);
++  try {
++    final request = await client.getUrl(Uri.parse(_latestReleaseApiUrl)).timeout(const Duration(seconds: 6));
++    request.headers.set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
++    request.headers.set(HttpHeaders.userAgentHeader, 'LocalSend/$currentVersion');
++
++    final response = await request.close().timeout(const Duration(seconds: 6));
++    if (response.statusCode != HttpStatus.ok) {
++      _logger.fine('Update check returned HTTP ${response.statusCode}');
++      return;
++    }
++
++    final body = await response.transform(utf8.decoder).join().timeout(const Duration(seconds: 6));
++    final decoded = jsonDecode(body);
++    if (decoded is! Map<String, dynamic>) {
++      return;
++    }
++
++    final tagName = decoded['tag_name'] as String?;
++    final match = tagName == null ? null : _versionPattern.firstMatch(tagName.trim());
++    final remoteVersion = match?.group(1);
++    if (remoteVersion == null) {
++      return;
++    }
++
++    if (isNewerVersion(remoteVersion, currentVersion)) {
++      final targetUrl = _sanitizeReleaseUrl(decoded['html_url'] as String?);
++      await persistence.setAvailableUpdateVersion(remoteVersion);
++      await persistence.setAvailableUpdateUrl(targetUrl);
++      if (remoteVersion != persistence.getIgnoredUpdateVersion()) {
++        ref
++            .notifier(updateBannerProvider)
++            .setState(
++              (_) => UpdateInfo(
++                version: remoteVersion,
++                url: targetUrl,
++              ),
++            );
++      }
++    } else {
++      await persistence.setAvailableUpdateVersion(null);
++      await persistence.setAvailableUpdateUrl(null);
++      ref.notifier(updateBannerProvider).setState((_) => null);
++    }
++  } catch (e) {
++    _logger.fine('Update check failed', e);
++  } finally {
++    client.close(force: true);
++  }
++}
++
++Future<void> dismissAppUpdate(Ref ref, String version) async {
++  await ref.read(persistenceProvider).setIgnoredUpdateVersion(version);
++  ref.notifier(updateBannerProvider).setState((_) => null);
++}
++
++String _sanitizeReleaseUrl(String? rawUrl) {
++  if (rawUrl != null && rawUrl.startsWith(_repoUrlPrefix)) {
++    return rawUrl;
++  }
++  return _defaultReleasesUrl;
++}
 diff --git a/app/lib/util/native/open_folder.dart b/app/lib/util/native/open_folder.dart
 index 20c463b..6859540 100644
 --- a/app/lib/util/native/open_folder.dart
@@ -420,7 +770,7 @@ index 20c463b..6859540 100644
          await Process.run('explorer.exe', ['/select,', filePath]);
          return true;
 diff --git a/app/test/mocks.mocks.dart b/app/test/mocks.mocks.dart
-index f2c0ccd..9732446 100644
+index f2c0ccd..83c6ed2 100644
 --- a/app/test/mocks.mocks.dart
 +++ b/app/test/mocks.mocks.dart
 @@ -515,6 +515,42 @@ class MockPersistenceService extends _i1.Mock implements _i4.PersistenceService
@@ -465,4 +815,59 @@ index f2c0ccd..9732446 100644
 +
    @override
    bool isMinimizeToTray() =>
+       (super.noSuchMethod(
+@@ -668,6 +704,54 @@ class MockPersistenceService extends _i1.Mock implements _i4.PersistenceService
+           )
+           as _i5.Future<void>);
+ 
++  @override
++  int? getLastUpdateCheckMs() => (super.noSuchMethod(Invocation.method(#getLastUpdateCheckMs, [])) as int?);
++
++  @override
++  _i5.Future<void> setLastUpdateCheckMs(int? timestampMs) =>
++      (super.noSuchMethod(
++            Invocation.method(#setLastUpdateCheckMs, [timestampMs]),
++            returnValue: _i5.Future<void>.value(),
++            returnValueForMissingStub: _i5.Future<void>.value(),
++          )
++          as _i5.Future<void>);
++
++  @override
++  String? getIgnoredUpdateVersion() => (super.noSuchMethod(Invocation.method(#getIgnoredUpdateVersion, [])) as String?);
++
++  @override
++  _i5.Future<void> setIgnoredUpdateVersion(String? version) =>
++      (super.noSuchMethod(
++            Invocation.method(#setIgnoredUpdateVersion, [version]),
++            returnValue: _i5.Future<void>.value(),
++            returnValueForMissingStub: _i5.Future<void>.value(),
++          )
++          as _i5.Future<void>);
++
++  @override
++  String? getAvailableUpdateVersion() => (super.noSuchMethod(Invocation.method(#getAvailableUpdateVersion, [])) as String?);
++
++  @override
++  _i5.Future<void> setAvailableUpdateVersion(String? version) =>
++      (super.noSuchMethod(
++            Invocation.method(#setAvailableUpdateVersion, [version]),
++            returnValue: _i5.Future<void>.value(),
++            returnValueForMissingStub: _i5.Future<void>.value(),
++          )
++          as _i5.Future<void>);
++
++  @override
++  String? getAvailableUpdateUrl() => (super.noSuchMethod(Invocation.method(#getAvailableUpdateUrl, [])) as String?);
++
++  @override
++  _i5.Future<void> setAvailableUpdateUrl(String? url) =>
++      (super.noSuchMethod(
++            Invocation.method(#setAvailableUpdateUrl, [url]),
++            returnValue: _i5.Future<void>.value(),
++            returnValueForMissingStub: _i5.Future<void>.value(),
++          )
++          as _i5.Future<void>);
++
+   @override
+   _i5.Future<void> clear() =>
        (super.noSuchMethod(

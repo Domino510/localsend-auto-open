@@ -705,6 +705,54 @@ class MockPersistenceService extends _i1.Mock implements _i4.PersistenceService 
           as _i5.Future<void>);
 
   @override
+  int? getLastUpdateCheckMs() => (super.noSuchMethod(Invocation.method(#getLastUpdateCheckMs, [])) as int?);
+
+  @override
+  _i5.Future<void> setLastUpdateCheckMs(int? timestampMs) =>
+      (super.noSuchMethod(
+            Invocation.method(#setLastUpdateCheckMs, [timestampMs]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+
+  @override
+  String? getIgnoredUpdateVersion() => (super.noSuchMethod(Invocation.method(#getIgnoredUpdateVersion, [])) as String?);
+
+  @override
+  _i5.Future<void> setIgnoredUpdateVersion(String? version) =>
+      (super.noSuchMethod(
+            Invocation.method(#setIgnoredUpdateVersion, [version]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+
+  @override
+  String? getAvailableUpdateVersion() => (super.noSuchMethod(Invocation.method(#getAvailableUpdateVersion, [])) as String?);
+
+  @override
+  _i5.Future<void> setAvailableUpdateVersion(String? version) =>
+      (super.noSuchMethod(
+            Invocation.method(#setAvailableUpdateVersion, [version]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+
+  @override
+  String? getAvailableUpdateUrl() => (super.noSuchMethod(Invocation.method(#getAvailableUpdateUrl, [])) as String?);
+
+  @override
+  _i5.Future<void> setAvailableUpdateUrl(String? url) =>
+      (super.noSuchMethod(
+            Invocation.method(#setAvailableUpdateUrl, [url]),
+            returnValue: _i5.Future<void>.value(),
+            returnValueForMissingStub: _i5.Future<void>.value(),
+          )
+          as _i5.Future<void>);
+
+  @override
   _i5.Future<void> clear() =>
       (super.noSuchMethod(
             Invocation.method(#clear, []),

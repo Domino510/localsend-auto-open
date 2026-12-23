@@ -11,6 +11,7 @@ import 'package:localsend_app/provider/animation_provider.dart';
 import 'package:localsend_app/provider/local_ip_provider.dart';
 import 'package:localsend_app/provider/network/server/server_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
+import 'package:localsend_app/provider/update_check_provider.dart';
 import 'package:localsend_app/provider/whats_new_provider.dart';
 import 'package:localsend_app/util/ip_helper.dart';
 import 'package:localsend_app/widget/animations/initial_fade_transition.dart';
@@ -24,6 +25,7 @@ import 'package:localsend_isolates/util/sleep.dart';
 import 'package:refena_flutter/addons.dart';
 import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ReceiveTab extends StatefulWidget {
   const ReceiveTab();
@@ -139,6 +141,53 @@ class _ReceiveTabState extends State<ReceiveTab> {
   }
 }
 
+/// Announces a newer release available in the custom repository, see [updateBannerProvider].
+class _UpdateBanner extends StatelessWidget {
+  final UpdateInfo update;
+
+  const _UpdateBanner({required this.update});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.only(right: 8),
+      clipBehavior: Clip.antiAlias,
+      shape: const StadiumBorder(),
+      color: colors.secondaryContainerIfDark,
+      child: InkWell(
+        onTap: () async {
+          await launchUrl(Uri.parse(update.url), mode: LaunchMode.externalApplication);
+        },
+        child: Padding(
+          padding: const EdgeInsets.only(left: 12),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.system_update_alt, size: 18, color: colors.primary),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  t.receiveTab.updateAvailable(version: update.version),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              IconButton(
+                onPressed: () async => await dismissAppUpdate(context.ref, update.version),
+                tooltip: t.general.close,
+                iconSize: 18,
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.close),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Announces the release the app was just updated to, see [whatsNewBannerProvider].
 class _WhatsNewBanner extends StatelessWidget {
   const _WhatsNewBanner();
@@ -210,6 +259,7 @@ class _CornerButtons extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final update = context.watch(updateBannerProvider);
     return Align(
       alignment: Alignment.topRight,
       child: Padding(
@@ -223,7 +273,7 @@ class _CornerButtons extends StatelessWidget {
                 child: AnimatedOpacity(
                   opacity: showHistoryButton ? 1 : 0,
                   duration: const Duration(milliseconds: 200),
-                  child: const _WhatsNewBanner(),
+                  child: update != null ? _UpdateBanner(update: update) : const _WhatsNewBanner(),
                 ),
               ),
             if (!showAdvanced)

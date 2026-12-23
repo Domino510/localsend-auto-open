@@ -52,7 +52,8 @@
       "favorites": "已收藏裝置",
       "on": "@:general.on"
     },
-    "link": "用 link 接收"
+    "link": "用 link 接收",
+    "updateAvailable": "發現新版本：v{version}"
   },
   "sendTab": {
     "title": "@:settingsTab.send.title",

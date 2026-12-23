@@ -195,6 +195,8 @@ class Translations$receiveTab$zh_TW extends Translations$receiveTab$en {
   late final Translations$receiveTab$quickSave$zh_TW quickSave = Translations$receiveTab$quickSave$zh_TW.internal(_root);
   @override
   String get link => '透過連結接收';
+  @override
+  String updateAvailable({required Object version}) => '發現新版本：v${version}';
 }
 
 // Path: sendTab

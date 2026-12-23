@@ -266,8 +266,12 @@ jobs:
             "- Open folder after receiving (single file selected in Explorer/Finder; multiple files open their common directory once)" \
             "- Copy received text automatically" \
             "" \
+            "Added (desktop only):" \
+            "- In-app update banner checking this repository's latest release every 24 hours (click to open download page; dismissable)" \
+            "" \
             "Fixes:" \
-            "- Windows: fall back to opening the parent folder when a received file path contains a comma (','), avoiding explorer.exe /select delimiter bugs.")"
+            "- Windows: fall back to opening the parent folder when a received file path contains a comma (','), avoiding explorer.exe /select delimiter bugs." \
+            "- macOS: ad-hoc re-sign without hardened runtime so embedded frameworks load cleanly.")"
 
           if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --repo "$REPO" --clobber
@@ -276,4 +280,28 @@ jobs:
             gh release create "$TAG" release-assets/* --repo "$REPO" \
               --title "LocalSend $VERSION (Auto Open Folder)" \
               --notes "$NOTES"
+          fi
+
+  notify_failure:
+    needs: [verify, build_windows_x86_64, build_macos, release]
+    if: failure()
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+
+    steps:
+      - name: Open issue on build failure
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+        run: |
+          TITLE="LocalSend 桌面版打包失败"
+          BODY="$(printf '%s\n' \
+            "自动打包工作流运行失败，现有 Release 未被覆盖。" \
+            "" \
+            "- 运行日志：${RUN_URL}")"
+          OPEN_ISSUE=$(gh issue list --repo "$REPO" --state open --search "\"$TITLE\" in:title" --json number --jq 'length')
+          if [ "${OPEN_ISSUE:-0}" -eq 0 ]; then
+            gh issue create --repo "$REPO" --title "$TITLE" --body "$BODY"
           fi

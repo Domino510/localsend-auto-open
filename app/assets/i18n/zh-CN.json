@@ -52,7 +52,8 @@
       "favorites": "收藏夹",
       "on": "@:general.on"
     },
-    "link": "通过链接接收"
+    "link": "通过链接接收",
+    "updateAvailable": "发现新版本：v{version}"
   },
   "sendTab": {
     "title": "发送",

@@ -98,6 +98,10 @@ const _createChecksums = 'ls_create_checksums';
 const _verifyChecksums = 'ls_verify_checksums';
 const _advancedSettingsKey = 'ls_advanced_settings';
 const _whatsNewKey = 'ls_whats_new';
+const _lastUpdateCheckMsKey = 'ls_last_update_check_ms';
+const _ignoredUpdateVersionKey = 'ls_ignored_update_version';
+const _availableUpdateVersionKey = 'ls_available_update_version';
+const _availableUpdateUrlKey = 'ls_available_update_url';
 
 final persistenceProvider = Provider<PersistenceService>((ref) {
   throw Exception('persistenceProvider not initialized');
@@ -616,6 +620,50 @@ class PersistenceService {
 
   Future<void> setWhatsNew(String version) async {
     await _prefs.setString(_whatsNewKey, version);
+  }
+
+  int? getLastUpdateCheckMs() {
+    return _prefs.getInt(_lastUpdateCheckMsKey);
+  }
+
+  Future<void> setLastUpdateCheckMs(int timestampMs) async {
+    await _prefs.setInt(_lastUpdateCheckMsKey, timestampMs);
+  }
+
+  String? getIgnoredUpdateVersion() {
+    return _prefs.getString(_ignoredUpdateVersionKey);
+  }
+
+  Future<void> setIgnoredUpdateVersion(String? version) async {
+    if (version == null) {
+      await _prefs.remove(_ignoredUpdateVersionKey);
+    } else {
+      await _prefs.setString(_ignoredUpdateVersionKey, version);
+    }
+  }
+
+  String? getAvailableUpdateVersion() {
+    return _prefs.getString(_availableUpdateVersionKey);
+  }
+
+  Future<void> setAvailableUpdateVersion(String? version) async {
+    if (version == null) {
+      await _prefs.remove(_availableUpdateVersionKey);
+    } else {
+      await _prefs.setString(_availableUpdateVersionKey, version);
+    }
+  }
+
+  String? getAvailableUpdateUrl() {
+    return _prefs.getString(_availableUpdateUrlKey);
+  }
+
+  Future<void> setAvailableUpdateUrl(String? url) async {
+    if (url == null) {
+      await _prefs.remove(_availableUpdateUrlKey);
+    } else {
+      await _prefs.setString(_availableUpdateUrlKey, url);
+    }
   }
 
   Future<void> clear() async {

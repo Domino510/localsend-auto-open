@@ -24,6 +24,7 @@ import 'package:localsend_app/provider/purchase_provider.dart';
 import 'package:localsend_app/provider/selection/selected_sending_files_provider.dart';
 import 'package:localsend_app/provider/settings_provider.dart';
 import 'package:localsend_app/provider/tv_provider.dart';
+import 'package:localsend_app/provider/update_check_provider.dart';
 import 'package:localsend_app/provider/version_provider.dart';
 import 'package:localsend_app/provider/whats_new_provider.dart';
 import 'package:localsend_app/provider/window_dimensions_provider.dart';
@@ -336,6 +337,8 @@ Future<void> postInit(BuildContext context, Ref ref, bool appStart) async {
   }
 
   await ref.read(persistenceProvider).setWhatsNew(version);
+
+  unawaited(checkForAppUpdate(ref, currentVersion: version));
 
   // [FOSS_REMOVE_START]
   if (checkPlatformSupportPayment()) {

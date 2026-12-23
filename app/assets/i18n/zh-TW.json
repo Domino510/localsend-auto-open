@@ -52,7 +52,8 @@
       "favorites": "最愛",
       "on": "@:general.on"
     },
-    "link": "透過連結接收"
+    "link": "透過連結接收",
+    "updateAvailable": "發現新版本：v{version}"
   },
   "sendTab": {
     "title": "傳送",
